@@ -1,0 +1,24 @@
+{
+    "configurations": [
+        {
+            "type": "swift",
+            "request": "launch",
+            "args": [],
+            "cwd": "${workspaceFolder:GoldPrice}",
+            "name": "Debug GoldPrice",
+            "target": "GoldPrice",
+            "configuration": "debug",
+            "preLaunchTask": "swift: Build Debug GoldPrice"
+        },
+        {
+            "type": "swift",
+            "request": "launch",
+            "args": [],
+            "cwd": "${workspaceFolder:GoldPrice}",
+            "name": "Release GoldPrice",
+            "target": "GoldPrice",
+            "configuration": "release",
+            "preLaunchTask": "swift: Build Release GoldPrice"
+        }
+    ]
+}
