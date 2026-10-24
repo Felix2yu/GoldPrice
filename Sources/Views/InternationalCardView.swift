@@ -85,7 +85,7 @@ class InternationalCardView: NSView {
         changeStack.alignment = .centerY
         changeStack.spacing = 2
         changeStack.translatesAutoresizingMaskIntoConstraints = false
-        changeStack.widthAnchor.constraint(equalToConstant: 75).isActive = true
+        changeStack.widthAnchor.constraint(equalToConstant: 130).isActive = true
 
         let changeSpacer = NSView()
         changeSpacer.setContentHuggingPriority(.defaultLow, for: .horizontal)
@@ -145,7 +145,13 @@ class InternationalCardView: NSView {
             labels.changeIcon.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
             labels.changeIcon.contentTintColor = color
 
-            labels.changeLabel.stringValue = info.changeRate
+            let changeValueText = info.changeAmount.isEmpty ? "" : info.changeAmount
+            let changeRateText = info.changeRate.isEmpty ? "" : info.changeRate
+            if !changeValueText.isEmpty && !changeRateText.isEmpty {
+                labels.changeLabel.stringValue = "\(changeValueText) (\(changeRateText))"
+            } else {
+                labels.changeLabel.stringValue = changeValueText.isEmpty ? changeRateText : changeValueText
+            }
             labels.changeLabel.textColor = color
             labels.changeIcon.isHidden = false
         } else {

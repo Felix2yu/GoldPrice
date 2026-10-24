@@ -17,6 +17,10 @@ class FloatingWindow: NSWindow {
         self.hasShadow = true
         self.isMovableByWindowBackground = true
         self.collectionBehavior = [.canJoinAllSpaces, .stationary]
+
+        // hudWindow 材质固定为深色；将窗口外观固定为深色，
+        // 使 labelColor 等动态颜色解析为浅色，保证在系统浅色模式下仍有足够对比度
+        self.appearance = NSAppearance(named: .vibrantDark)
     }
 
     func positionAtTopRight() {

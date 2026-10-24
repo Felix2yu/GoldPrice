@@ -2,11 +2,15 @@ import Cocoa
 import Foundation
 
 // MARK: - App Delegate
-class AppDelegate: NSObject, NSApplicationDelegate {
+class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var statusItem: NSStatusItem!
     private var prices = GoldPrices()
     private var refreshTimer: Timer?
     private var refreshInterval: TimeInterval = 5.0
+
+    // 状态栏菜单展开时按钮会反色高亮，attributedTitle 不会自动变色，需手动切换文字颜色
+    private var statusItemHighlighted = false
+    private var lastStatusBarInfo: (price: String, changeAmount: String, changeRate: String, isUp: Bool)?
 
     // 状态栏显示选项
     private var statusBarPriceKey: String = "minsheng"
@@ -48,8 +52,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     private func setupStatusItem() {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         if let button = statusItem.button {
-            button.title = "金: --"
-            button.font = NSFont.monospacedDigitSystemFont(ofSize: 12, weight: .medium)
+            button.attributedTitle = makeStatusBarAttributedString(price: "--", changeAmount: nil, changeRate: nil, isUp: nil, isHighlighted: false)
         }
     }
 
@@ -144,6 +147,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         menu.addItem(quitItem)
 
         statusItem.menu = menu
+        menu.delegate = self
     }
 
     private func setupFloatingWindow() {
@@ -170,15 +174,9 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     @MainActor
     private func updateUI() {
         // Status bar
-        if let button = statusItem.button {
-            let info = prices.priceInfo(for: statusBarPriceKey)
-            var title = "金: \(info.price)"
-            if !info.changeRate.isEmpty {
-                let arrow = info.isUp ? "▲" : "▼"
-                title += " \(arrow)\(info.changeRate)"
-            }
-            button.title = title
-        }
+        let info = prices.priceInfo(for: statusBarPriceKey)
+        lastStatusBarInfo = (info.price, info.changeAmount, info.changeRate, info.isUp)
+        renderStatusBarTitle()
 
         // Menu items with attributed titles
         minshengItem.attributedTitle = formatMenuItemAttributed(name: "民生银行", info: prices.minsheng, unit: "元/克")
@@ -197,6 +195,65 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     // MARK: - Attributed String Helpers
+
+    private func renderStatusBarTitle() {
+        guard let button = statusItem.button else { return }
+        if let info = lastStatusBarInfo {
+            button.attributedTitle = makeStatusBarAttributedString(
+                price: info.price,
+                changeAmount: info.changeAmount.isEmpty ? nil : info.changeAmount,
+                changeRate: info.changeRate.isEmpty ? nil : info.changeRate,
+                isUp: info.changeRate.isEmpty ? nil : info.isUp,
+                isHighlighted: statusItemHighlighted
+            )
+        } else {
+            button.attributedTitle = makeStatusBarAttributedString(price: "--", changeAmount: nil, changeRate: nil, isUp: nil, isHighlighted: statusItemHighlighted)
+        }
+    }
+
+    // MARK: - NSMenuDelegate
+
+    func menuWillOpen(_ menu: NSMenu) {
+        statusItemHighlighted = true
+        renderStatusBarTitle()
+    }
+
+    func menuDidClose(_ menu: NSMenu) {
+        statusItemHighlighted = false
+        renderStatusBarTitle()
+    }
+
+    private func makeStatusBarAttributedString(price: String, changeAmount: String?, changeRate: String?, isUp: Bool?, isHighlighted: Bool) -> NSAttributedString {
+        let result = NSMutableAttributedString()
+
+        let baseFont = NSFont.monospacedDigitSystemFont(ofSize: 12, weight: .medium)
+        let baseAttrs: [NSAttributedString.Key: Any] = [
+            .font: baseFont,
+            .foregroundColor: isHighlighted ? NSColor.alternateSelectedControlTextColor : NSColor.labelColor
+        ]
+
+        result.append(NSAttributedString(string: "金: \(price)", attributes: baseAttrs))
+
+        if let changeAmount = changeAmount, let changeRate = changeRate, let isUp = isUp {
+            let color = isUp ? NSColor.systemRed : NSColor.systemGreen
+            let arrow = isUp ? "▲" : "▼"
+            let changeAttrs: [NSAttributedString.Key: Any] = [
+                .font: baseFont,
+                .foregroundColor: color
+            ]
+            result.append(NSAttributedString(string: " \(arrow)\(changeAmount) (\(changeRate))", attributes: changeAttrs))
+        } else if let changeRate = changeRate, let isUp = isUp {
+            let color = isUp ? NSColor.systemRed : NSColor.systemGreen
+            let arrow = isUp ? "▲" : "▼"
+            let changeAttrs: [NSAttributedString.Key: Any] = [
+                .font: baseFont,
+                .foregroundColor: color
+            ]
+            result.append(NSAttributedString(string: " \(arrow)\(changeRate)", attributes: changeAttrs))
+        }
+
+        return result
+    }
 
     private func makeSectionHeader(_ title: String) -> NSAttributedString {
         let attrs: [NSAttributedString.Key: Any] = [

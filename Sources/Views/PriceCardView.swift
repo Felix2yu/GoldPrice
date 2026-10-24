@@ -119,7 +119,13 @@ class PriceCardView: NSView {
             changeIcon.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
             changeIcon.contentTintColor = color
 
-            changeLabel.stringValue = info.changeRate
+            let changeValueText = info.changeAmount.isEmpty ? "" : info.changeAmount
+            let changeRateText = info.changeRate.isEmpty ? "" : info.changeRate
+            if !changeValueText.isEmpty && !changeRateText.isEmpty {
+                changeLabel.stringValue = "\(changeValueText) (\(changeRateText))"
+            } else {
+                changeLabel.stringValue = changeValueText.isEmpty ? changeRateText : changeValueText
+            }
             changeLabel.textColor = color
             changeIcon.isHidden = false
         } else {
