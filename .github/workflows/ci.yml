@@ -16,7 +16,8 @@ permissions:
 jobs:
   build:
     name: 构建与打包
-    runs-on: macos-latest
+    # GoldPrice 只需 macOS 12+；macos-15 比 -latest 容量更稳，避免排队超时。
+    runs-on: macos-15
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
