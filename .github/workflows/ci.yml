@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: 构建与打包
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Show toolchain
+        run: |
+          xcodebuild -version
+          swift --version
+
+      - name: Build
+        run: |
+          chmod +x build.sh
+          ./build.sh
+
+      - name: Verify and package
+        run: |
+          APP="GoldPrice.app"
+          test -d "$APP" || { echo "找不到 GoldPrice.app 产物" >&2; exit 1; }
+          test -x "$APP/Contents/MacOS/GoldPrice" || { echo "缺少可执行文件" >&2; exit 1; }
+          test -f "$APP/Contents/Info.plist" || { echo "缺少 Info.plist" >&2; exit 1; }
+          codesign --verify --deep --strict "$APP" 2>/dev/null || echo "未签名（预期：ad-hoc 构建）"
+          ditto -c -k --sequesterRsrc --keepParent \
+            "$APP" "GoldPrice-macOS-${GITHUB_SHA::7}.zip"
+
+      - name: Upload app
+        uses: actions/upload-artifact@v4
+        with:
+          name: GoldPrice-app-${{ github.sha }}
+          path: GoldPrice-macOS-*.zip
+          if-no-files-found: error
+          retention-days: 7
