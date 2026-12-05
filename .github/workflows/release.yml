@@ -8,6 +8,10 @@ on:
 jobs:
   build:
     runs-on: macos-latest
+    # 默认 GITHUB_TOKEN 对 contents 只读，不声明 write 时
+    # softprops/action-gh-release 会报 Resource not accessible by integration
+    permissions:
+      contents: write
 
     steps:
       - name: Checkout
