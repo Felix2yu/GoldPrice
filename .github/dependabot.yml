@@ -1,0 +1,31 @@
+# Felix2yu 组织统一依赖更新配置 —— 模板来自 Felix2yu/.github/preset/dependabot.yml
+#
+# 本仓库没有 Go / npm / Docker 依赖，只保留 github-actions 段：
+#   - GoldPrice 零第三方 Swift 依赖；构建点的是系统 swiftc，不走远程包。
+# 设计理由与合并策略见 Felix2yu/.github/docs/dependabot.md
+
+version: 2
+updates:
+  # ── GitHub Actions ──────────────────────────────────────────────────
+  # 注：远程 reusable workflow 引用 Dependabot 认不出来，得手动 version bump；
+  # 这里管的是 ci.yml / release.yml 里散落的 actions/checkout、actions/upload-artifact 等版本的更新。
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "friday"
+      time: "00:00"
+      timezone: "Asia/Shanghai"
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "chore"
+    labels:
+      - "dependencies"
+    # patch / minor 合成一个 PR，major 单独一组；与组织模板一致。
+    groups:
+      actions-minor-patch:
+        patterns: ["*"]
+        update-types: ["patch", "minor"]
+      actions-major:
+        patterns: ["*"]
+        update-types: ["major"]
